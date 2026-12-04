@@ -14,3 +14,6 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Documentacion del challenge (se entrega aparte, no va en el repo)
+docs/
