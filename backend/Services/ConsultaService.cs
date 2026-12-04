@@ -1,4 +1,5 @@
 using ConsultasPlan.Data;
+using ConsultasPlan.Dtos;
 using ConsultasPlan.Helpers;
 using ConsultasPlan.Models;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ public interface IConsultaService
 {
     Task<List<Consulta>> ListarAsync();
     Task<Resultado<Consulta>> ObtenerAsync(int id);
-    Task<Resultado<Consulta>> CrearAsync(Consulta consulta);
+    Task<Resultado<Consulta>> CrearAsync(CrearConsultaRequest request);
     Task<Resultado<Consulta>> CancelarAsync(int id);
     Task<Resultado<Consulta>> MarcarInasistenciaAsync(int id);
     Task<Resultado<Consulta>> RegistrarAtencionAsync(int id);
@@ -65,31 +66,62 @@ public class ConsultaService : IConsultaService
         return consulta == null ? NoEncontrada() : Resultado<Consulta>.Ok(consulta);
     }
 
-    public async Task<Resultado<Consulta>> CrearAsync(Consulta consulta)
+    public async Task<Resultado<Consulta>> CrearAsync(CrearConsultaRequest request)
     {
-        var afiliado = await _context.Afiliados.FindAsync(consulta.AfiliadoId);
+        // Los campos obligatorios ya los valida el controlador; aca se protege el servicio
+        // por si se lo usa desde otro lugar.
+        if (request.Modalidad == null || request.FechaHora == null)
+            return Invalida("La modalidad y la fecha son obligatorias.");
+
+        var fechaHora = request.FechaHora.Value;
+
+        var afiliado = await _context.Afiliados.FindAsync(request.AfiliadoId);
         if (afiliado == null || !afiliado.isActive)
             return Resultado<Consulta>.Fallo(TipoError.NoEncontrado, "Afiliado no encontrado.");
 
         if (afiliado.Bloqueado)
-            return Resultado<Consulta>.Fallo(TipoError.Invalido, "El afiliado se encuentra bloqueado para agendar consultas.");
+            return Invalida("El afiliado se encuentra bloqueado para agendar consultas.");
 
-        var profesionalExiste = await _context.Profesionales.AnyAsync(p => p.Id == consulta.ProfesionalId);
+        var profesionalExiste = await _context.Profesionales.AnyAsync(p => p.Id == request.ProfesionalId);
         if (!profesionalExiste)
             return Resultado<Consulta>.Fallo(TipoError.NoEncontrado, "Profesional no encontrado.");
 
-        var consultaConflicto = await _context.Consultas.AnyAsync(c =>
-            c.ProfesionalId == consulta.ProfesionalId &&
-            c.FechaHora == consulta.FechaHora &&
-            c.Estado != EstadoConsulta.Cancelado);
-        if (consultaConflicto)
-            return Resultado<Consulta>.Fallo(TipoError.Invalido, "El profesional ya tiene una consulta en ese horario.");
+        // No se agendan turnos en el pasado.
+        if (fechaHora <= ArgentinaTime.Now)
+            return Invalida("La fecha de la consulta debe ser posterior al momento actual.");
 
-        consulta.FechaCreacion = ArgentinaTime.Now;
-        consulta.Estado = EstadoConsulta.Pendiente;
+        // Una consulta cancelada libera el horario, por eso no cuenta como ocupado.
+        var profesionalOcupado = await _context.Consultas.AnyAsync(c =>
+            c.ProfesionalId == request.ProfesionalId &&
+            c.FechaHora == fechaHora &&
+            c.Estado != EstadoConsulta.Cancelado);
+        if (profesionalOcupado)
+            return Invalida("El profesional ya tiene una consulta en ese horario.");
+
+        var afiliadoOcupado = await _context.Consultas.AnyAsync(c =>
+            c.AfiliadoId == request.AfiliadoId &&
+            c.FechaHora == fechaHora &&
+            c.Estado != EstadoConsulta.Cancelado);
+        if (afiliadoOcupado)
+            return Invalida("El afiliado ya tiene una consulta en ese horario.");
+
+        var consulta = new Consulta
+        {
+            AfiliadoId = request.AfiliadoId,
+            ProfesionalId = request.ProfesionalId,
+            Modalidad = request.Modalidad.Value,
+            FechaHora = fechaHora,
+            Motivo = request.Motivo.Trim(),
+            // El sistema fija estos campos; el cliente no puede enviarlos.
+            Estado = EstadoConsulta.Pendiente,
+            FechaCreacion = ArgentinaTime.Now
+        };
+
         _context.Consultas.Add(consulta);
         await _context.SaveChangesAsync();
-        return Resultado<Consulta>.Ok(consulta);
+
+        // Se recarga para devolver la consulta con afiliado y profesional.
+        return await ObtenerAsync(consulta.Id);
     }
 
     public Task<Resultado<Consulta>> CancelarAsync(int id) =>
