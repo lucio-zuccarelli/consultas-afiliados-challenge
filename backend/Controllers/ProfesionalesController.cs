@@ -18,7 +18,10 @@ public class ProfesionalesController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var profesionales = await _context.Profesionales.Include(p => p.Sede).ToListAsync();
+        var profesionales = await _context.Profesionales
+            .Include(p => p.Sede)
+            .Include(p => p.Especialidad)
+            .ToListAsync();
         return Ok(profesionales);
     }
 }

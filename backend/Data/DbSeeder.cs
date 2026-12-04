@@ -1,3 +1,4 @@
+using ConsultasPlan.Helpers;
 using ConsultasPlan.Models;
 
 namespace ConsultasPlan.Data;
@@ -8,7 +9,7 @@ public static class DbSeeder
     {
         if (db.Sedes.Any()) return;
 
-        var hoy = DateTime.Now;
+        var hoy = ArgentinaTime.Now;
         var y = hoy.Year;
 
         var sedes = new[]
@@ -20,14 +21,23 @@ public static class DbSeeder
         db.Sedes.AddRange(sedes);
         db.SaveChanges();
 
+        // Los ids son fijos (ver EspecialidadIds): las reglas del plan se apoyan en ellos.
+        db.Especialidades.AddRange(
+            new Especialidad { Id = EspecialidadIds.ClinicaMedica, Nombre = "Clínica Médica" },
+            new Especialidad { Id = EspecialidadIds.Pediatria,     Nombre = "Pediatría" },
+            new Especialidad { Id = EspecialidadIds.Cardiologia,   Nombre = "Cardiología" },
+            new Especialidad { Id = EspecialidadIds.Nutricion,     Nombre = "Nutrición" },
+            new Especialidad { Id = EspecialidadIds.Traumatologia, Nombre = "Traumatología" });
+        db.SaveChanges();
+
         var profesionales = new[]
         {
-            new Profesional { NombreCompleto = "Dr. Alejandro Ríos",   Especialidad = "Clínica Médica", SedeId = sedes[0].Id },
-            new Profesional { NombreCompleto = "Dra. Valentina Mora",  Especialidad = "Pediatría",      SedeId = sedes[0].Id },
-            new Profesional { NombreCompleto = "Dr. Carlos Benítez",   Especialidad = "Cardiología",    SedeId = sedes[1].Id },
-            new Profesional { NombreCompleto = "Lic. Julieta Arana",   Especialidad = "Nutrición",      SedeId = sedes[1].Id },
-            new Profesional { NombreCompleto = "Lic. Tomás Ibarra",    Especialidad = "Nutrición",      SedeId = sedes[2].Id },
-            new Profesional { NombreCompleto = "Dr. Martín Gutiérrez", Especialidad = "Traumatología",  SedeId = sedes[2].Id }
+            new Profesional { NombreCompleto = "Dr. Alejandro Ríos",   EspecialidadId = EspecialidadIds.ClinicaMedica, SedeId = sedes[0].Id },
+            new Profesional { NombreCompleto = "Dra. Valentina Mora",  EspecialidadId = EspecialidadIds.Pediatria,     SedeId = sedes[0].Id },
+            new Profesional { NombreCompleto = "Dr. Carlos Benítez",   EspecialidadId = EspecialidadIds.Cardiologia,   SedeId = sedes[1].Id },
+            new Profesional { NombreCompleto = "Lic. Julieta Arana",   EspecialidadId = EspecialidadIds.Nutricion,     SedeId = sedes[1].Id },
+            new Profesional { NombreCompleto = "Lic. Tomás Ibarra",    EspecialidadId = EspecialidadIds.Nutricion,     SedeId = sedes[2].Id },
+            new Profesional { NombreCompleto = "Dr. Martín Gutiérrez", EspecialidadId = EspecialidadIds.Traumatologia, SedeId = sedes[2].Id }
         };
         db.Profesionales.AddRange(profesionales);
         db.SaveChanges();

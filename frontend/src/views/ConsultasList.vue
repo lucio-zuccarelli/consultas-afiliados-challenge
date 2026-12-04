@@ -1,7 +1,8 @@
 <template>
   <div>
     <h2>Consultas</h2>
-    <table v-if="consultas.length">
+    <div v-if="consultas.length" class="tabla-scroll">
+    <table>
       <thead>
         <tr>
           <th>#</th>
@@ -20,7 +21,7 @@
           <td>{{ consulta.id }}</td>
           <td>{{ consulta.afiliado?.nombreCompleto }}</td>
           <td>{{ consulta.profesional?.nombreCompleto }}</td>
-          <td>{{ consulta.profesional?.especialidad }}</td>
+          <td>{{ consulta.profesional?.especialidad?.nombre }}</td>
           <td>{{ formatFecha(consulta.fechaHora) }}</td>
           <td>{{ consulta.modalidad }}</td>
           <td>
@@ -28,18 +29,27 @@
           </td>
           <td>{{ consulta.motivo }}</td>
           <td>
-            <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
-            <button class="btn-danger" style="margin-left: 8px" @click="cancelar(consulta.id)">Cancelar</button>
+            <div class="acciones">
+              <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
+              <!-- Solo se puede cancelar una consulta que sigue abierta -->
+              <button
+                v-if="puedeCancelar(consulta)"
+                class="btn-danger"
+                @click="cancelar(consulta)"
+              >Cancelar</button>
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
+    </div>
     <p v-else>No hay consultas registradas.</p>
   </div>
 </template>
 
 <script>
 import { consultasApi } from '../services/api'
+import { mensajeDeError } from '../services/errores'
 
 export default {
   name: 'ConsultasList',
@@ -52,16 +62,28 @@ export default {
     try {
       const res = await consultasApi.getAll()
       this.consultas = res.data
-    } catch {
-      alert('Error al procesar la solicitud')
+    } catch (error) {
+      alert(mensajeDeError(error))
     }
   },
   methods: {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
-    async cancelar(id) {
-      await consultasApi.cancelar(id)
+    puedeCancelar(consulta) {
+      return consulta.estado === 'Pendiente' || consulta.estado === 'Confirmado'
+    },
+    async cancelar(consulta) {
+      if (!confirm(`¿Cancelar la consulta #${consulta.id}? La cancelación no se puede deshacer.`)) return
+
+      try {
+        const res = await consultasApi.cancelar(consulta.id)
+        // Se reemplaza la fila con la consulta actualizada que devuelve la API.
+        const i = this.consultas.findIndex(c => c.id === consulta.id)
+        if (i !== -1) this.consultas.splice(i, 1, res.data)
+      } catch (error) {
+        alert(mensajeDeError(error))
+      }
     }
   }
 }
