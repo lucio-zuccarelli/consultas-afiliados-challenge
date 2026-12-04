@@ -1,7 +1,8 @@
 <template>
   <div>
     <h2>Consultas</h2>
-    <table v-if="consultas.length">
+    <div v-if="consultas.length" class="tabla-scroll">
+    <table>
       <thead>
         <tr>
           <th>#</th>
@@ -28,18 +29,20 @@
           </td>
           <td>{{ consulta.motivo }}</td>
           <td>
-            <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
-            <!-- Solo se puede cancelar una consulta que sigue abierta -->
-            <button
-              v-if="puedeCancelar(consulta)"
-              class="btn-danger"
-              style="margin-left: 8px"
-              @click="cancelar(consulta)"
-            >Cancelar</button>
+            <div class="acciones">
+              <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
+              <!-- Solo se puede cancelar una consulta que sigue abierta -->
+              <button
+                v-if="puedeCancelar(consulta)"
+                class="btn-danger"
+                @click="cancelar(consulta)"
+              >Cancelar</button>
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
+    </div>
     <p v-else>No hay consultas registradas.</p>
   </div>
 </template>

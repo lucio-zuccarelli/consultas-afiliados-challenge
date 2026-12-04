@@ -1,7 +1,8 @@
 <template>
   <div>
     <h2>Afiliados</h2>
-    <table v-if="afiliados.length">
+    <div v-if="afiliados.length" class="tabla-scroll">
+    <table>
       <thead>
         <tr>
           <th>#</th>
@@ -34,6 +35,7 @@
         </tr>
       </tbody>
     </table>
+    </div>
     <p v-else>No hay afiliados registrados.</p>
   </div>
 </template>
