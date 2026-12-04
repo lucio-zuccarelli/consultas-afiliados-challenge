@@ -26,6 +26,8 @@ public class AppDbContext : DbContext
             .HasOne(c => c.Afiliado)
             .WithMany()
             .HasForeignKey(c => c.AfiliadoId)
-            .OnDelete(DeleteBehavior.SetNull);
+            // Los afiliados se dan de baja de forma logica (isActive). Si alguien intentara
+            // borrar una fila con consultas, la base lo rechaza en lugar de dejar consultas huerfanas.
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
