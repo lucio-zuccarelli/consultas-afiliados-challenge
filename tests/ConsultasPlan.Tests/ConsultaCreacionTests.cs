@@ -15,7 +15,7 @@ public class ConsultaCreacionTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private ConsultaService Servicio() => new(_db.Context);
+    private ConsultaService Servicio() => new(_db.Context, new CupoService(_db.Context));
 
     private int IdAfiliado(string dni) => _db.Context.Afiliados.Single(a => a.DNI == dni).Id;
 

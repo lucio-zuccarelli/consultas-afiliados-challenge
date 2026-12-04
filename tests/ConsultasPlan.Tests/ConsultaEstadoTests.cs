@@ -38,7 +38,7 @@ public class ConsultaEstadoTests : IDisposable
         return consulta;
     }
 
-    private ConsultaService Servicio() => new(_db.Context);
+    private ConsultaService Servicio() => new(_db.Context, new CupoService(_db.Context));
 
     private static DateTime EnHoras(double horas) => ArgentinaTime.Now.AddHours(horas);
 

@@ -51,10 +51,12 @@ public class ConsultaService : IConsultaService
     };
 
     private readonly AppDbContext _context;
+    private readonly ICupoService _cupoService;
 
-    public ConsultaService(AppDbContext context)
+    public ConsultaService(AppDbContext context, ICupoService cupoService)
     {
         _context = context;
+        _cupoService = cupoService;
     }
 
     public Task<List<Consulta>> ListarAsync() =>
@@ -82,8 +84,8 @@ public class ConsultaService : IConsultaService
         if (afiliado.Bloqueado)
             return Invalida("El afiliado se encuentra bloqueado para agendar consultas.");
 
-        var profesionalExiste = await _context.Profesionales.AnyAsync(p => p.Id == request.ProfesionalId);
-        if (!profesionalExiste)
+        var profesional = await _context.Profesionales.FindAsync(request.ProfesionalId);
+        if (profesional == null)
             return Resultado<Consulta>.Fallo(TipoError.NoEncontrado, "Profesional no encontrado.");
 
         // No se agendan turnos en el pasado.
@@ -104,6 +106,11 @@ public class ConsultaService : IConsultaService
             c.Estado != EstadoConsulta.Cancelado);
         if (afiliadoOcupado)
             return Invalida("El afiliado ya tiene una consulta en ese horario.");
+
+        // Politica de cupo: 6 consultas de nutricion presenciales por año, 1 por mes.
+        var cupo = await _cupoService.ValidarAsync(request.AfiliadoId, profesional, request.Modalidad.Value, fechaHora);
+        if (!cupo.EsExitoso)
+            return Invalida(cupo.Mensaje);
 
         var consulta = new Consulta
         {
