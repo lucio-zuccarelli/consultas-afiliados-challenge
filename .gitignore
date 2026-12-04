@@ -4,6 +4,8 @@ backend/obj/
 backend/*.db
 backend/*.db-shm
 backend/*.db-wal
+tests/**/bin/
+tests/**/obj/
 
 # Node
 frontend/node_modules/
