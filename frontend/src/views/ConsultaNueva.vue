@@ -35,13 +35,31 @@
         <label>Motivo</label>
         <input type="text" v-model="form.motivo" placeholder="Motivo de la consulta" />
       </div>
-      <button type="submit">Confirmar consulta</button>
+
+      <!-- Cupo de nutricion: solo se muestra cuando la politica aplica a lo que se esta cargando -->
+      <div v-if="cupo" :class="['cupo', cupo.puedeAgendar ? 'cupo-ok' : 'cupo-agotado']">
+        <strong>Cupo de nutrición presencial</strong>
+        <div>
+          {{ cupo.anio }}: usó {{ cupo.usadasEnElAnio }} de {{ cupo.cupoAnual }}
+          (le {{ cupo.restantesEnElAnio === 1 ? 'queda' : 'quedan' }} {{ cupo.restantesEnElAnio }})
+        </div>
+        <div>
+          Este mes: usó {{ cupo.usadasEnElMes }} de {{ cupo.cupoMensual }}
+        </div>
+        <div v-if="!cupo.puedeAgendar" class="cupo-motivo">{{ cupo.motivo }}</div>
+      </div>
+
+      <button type="submit" :disabled="guardando || (cupo && !cupo.puedeAgendar)">Confirmar consulta</button>
     </form>
   </div>
 </template>
 
 <script>
 import { consultasApi, afiliadosApi, profesionalesApi } from '../services/api'
+import { mensajeDeError } from '../services/errores'
+
+// Id de la especialidad Nutricion. Debe coincidir con EspecialidadIds.Nutricion del backend.
+const ESPECIALIDAD_NUTRICION_ID = 4
 
 export default {
   name: 'ConsultaNueva',
@@ -55,20 +73,59 @@ export default {
         motivo: ''
       },
       afiliados: [],
-      profesionales: []
+      profesionales: [],
+      cupo: null,
+      guardando: false
     }
+  },
+  computed: {
+    // La politica de cupo solo aplica a nutricion presencial.
+    aplicaCupo() {
+      const profesional = this.profesionales.find(p => p.id === this.form.profesionalId)
+      return !!this.form.afiliadoId
+        && profesional?.especialidadId === ESPECIALIDAD_NUTRICION_ID
+        && this.form.modalidad === 'Presencial'
+    }
+  },
+  watch: {
+    // Se vuelve a consultar el cupo cuando cambia cualquier dato que lo afecta.
+    'form.afiliadoId': 'actualizarCupo',
+    'form.profesionalId': 'actualizarCupo',
+    'form.modalidad': 'actualizarCupo',
+    'form.fechaHora': 'actualizarCupo'
   },
   async mounted() {
     try {
       const [aRes, pRes] = await Promise.all([afiliadosApi.getAll(), profesionalesApi.getAll()])
       this.afiliados = aRes.data
       this.profesionales = pRes.data
-    } catch {
-      alert('Error al procesar la solicitud')
+    } catch (error) {
+      alert(mensajeDeError(error))
     }
   },
   methods: {
+    async actualizarCupo() {
+      if (!this.aplicaCupo) {
+        this.cupo = null
+        return
+      }
+      const afiliadoId = this.form.afiliadoId
+      try {
+        const res = await afiliadosApi.getCupoNutricion(afiliadoId, this.form.fechaHora || undefined)
+        // Si mientras tanto el usuario cambio de afiliado, se descarta esta respuesta.
+        if (afiliadoId === this.form.afiliadoId) this.cupo = res.data
+      } catch {
+        // El cupo es informativo: si falla, el backend igual lo valida al guardar.
+        this.cupo = null
+      }
+    },
     async guardar() {
+      if (!this.form.afiliadoId || !this.form.profesionalId || !this.form.fechaHora || !this.form.motivo.trim()) {
+        alert('Completá afiliado, profesional, fecha y hora, y motivo.')
+        return
+      }
+
+      this.guardando = true
       try {
         await consultasApi.create({
           afiliadoId: Number(this.form.afiliadoId),
@@ -78,10 +135,27 @@ export default {
           motivo: this.form.motivo
         })
         this.$router.push('/consultas')
-      } catch {
-        alert('Error al procesar la solicitud')
+      } catch (error) {
+        // Se muestra el motivo real: cupo agotado, horario ocupado, afiliado bloqueado, etc.
+        alert(mensajeDeError(error))
+      } finally {
+        this.guardando = false
       }
     }
   }
 }
 </script>
+
+<style scoped>
+.cupo {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cupo-ok      { background: #e8f5e9; color: #1b5e20; }
+.cupo-agotado { background: #fdecea; color: #b71c1c; }
+.cupo-motivo  { margin-top: 6px; font-weight: 600; }
+button:disabled { background: #9e9e9e; cursor: not-allowed; }
+</style>

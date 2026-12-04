@@ -12,21 +12,28 @@
       <div class="detail-row"><span class="label">Estado</span><span>{{ consulta.estado }}</span></div>
       <div class="detail-row"><span class="label">Motivo</span><span>{{ consulta.motivo }}</span></div>
 
-      <div style="margin-top: 24px">
-        <div class="form-group">
-          <label>Cambiar estado</label>
-          <select v-model="nuevoEstado">
-            <option v-for="e in estados" :key="e" :value="e">{{ e }}</option>
-          </select>
-        </div>
-        <button @click="cambiarEstado" style="margin-bottom: 16px">Actualizar estado</button>
-      </div>
+      <!-- Estados finales: no hay nada que hacer -->
+      <p v-if="!estadosPosibles.length" class="aviso">
+        La consulta está en un estado final ({{ consulta.estado }}) y ya no puede modificarse.
+      </p>
 
-      <div style="display: flex; gap: 10px">
-        <button @click="registrarAtencion">Registrar atención</button>
-        <button class="btn-danger" @click="cancelar">Cancelar consulta</button>
-        <button @click="marcarInasistencia">Marcar inasistencia</button>
-      </div>
+      <template v-else>
+        <div style="margin-top: 24px">
+          <div class="form-group">
+            <label>Cambiar estado</label>
+            <select v-model="nuevoEstado">
+              <option v-for="e in estadosPosibles" :key="e" :value="e">{{ e }}</option>
+            </select>
+          </div>
+          <button @click="cambiarEstado" style="margin-bottom: 16px">Actualizar estado</button>
+        </div>
+
+        <div style="display: flex; gap: 10px">
+          <button @click="registrarAtencion">Registrar atención</button>
+          <button class="btn-danger" @click="cancelar">Cancelar consulta</button>
+          <button @click="marcarInasistencia">Marcar inasistencia</button>
+        </div>
+      </template>
     </div>
     <p v-else>Cargando...</p>
   </div>
@@ -34,51 +41,67 @@
 
 <script>
 import { consultasApi } from '../services/api'
+import { mensajeDeError } from '../services/errores'
+
+// Estados a los que puede pasar una consulta. Refleja las reglas del backend,
+// que es quien las valida: esto solo evita ofrecer opciones que seguro fallarian.
+const TRANSICIONES = {
+  Pendiente: ['Confirmado', 'Cancelado', 'Atendido', 'Inasistencia'],
+  Confirmado: ['Cancelado', 'Atendido', 'Inasistencia']
+}
 
 export default {
   name: 'ConsultaDetalle',
   data() {
     return {
       consulta: null,
-      nuevoEstado: 'Pendiente',
-      estados: ['Pendiente', 'Confirmado', 'Cancelado', 'Atendido', 'Inasistencia']
+      nuevoEstado: ''
+    }
+  },
+  computed: {
+    estadosPosibles() {
+      return TRANSICIONES[this.consulta?.estado] ?? []
     }
   },
   async mounted() {
     try {
       const res = await consultasApi.getById(this.$route.params.id)
-      this.consulta = res.data
-      this.nuevoEstado = this.consulta.estado
-    } catch {
-      alert('Error al procesar la solicitud')
+      this.actualizar(res.data)
+    } catch (error) {
+      alert(mensajeDeError(error))
     }
   },
   methods: {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
-    async cambiarEstado() {
+    // Reemplaza la consulta mostrada y reubica el selector en una opcion valida.
+    actualizar(consulta) {
+      this.consulta = consulta
+      this.nuevoEstado = this.estadosPosibles[0] ?? ''
+    },
+    // Ejecuta una accion contra la API, muestra el error del backend si falla
+    // y refresca la pantalla con la consulta actualizada si sale bien.
+    async ejecutar(accion) {
       try {
-        const res = await consultasApi.actualizarEstado(this.consulta.id, { estado: this.nuevoEstado })
-        this.consulta = res.data
-      } catch {
-        alert('Error al procesar la solicitud')
+        const res = await accion()
+        this.actualizar(res.data)
+      } catch (error) {
+        alert(mensajeDeError(error))
       }
     },
-    async registrarAtencion() {
-      try {
-        const res = await consultasApi.registrarAtencion(this.consulta.id)
-        this.consulta = res.data
-        this.nuevoEstado = this.consulta.estado
-      } catch {
-        alert('Error al procesar la solicitud')
-      }
+    cambiarEstado() {
+      return this.ejecutar(() => consultasApi.actualizarEstado(this.consulta.id, { estado: this.nuevoEstado }))
     },
-    async cancelar() {
-      await consultasApi.cancelar(this.consulta.id)
+    registrarAtencion() {
+      return this.ejecutar(() => consultasApi.registrarAtencion(this.consulta.id))
     },
-    async marcarInasistencia() {
-      await consultasApi.marcarInasistencia(this.consulta.id)
+    cancelar() {
+      if (!confirm('¿Cancelar la consulta? La cancelación no se puede deshacer.')) return
+      return this.ejecutar(() => consultasApi.cancelar(this.consulta.id))
+    },
+    marcarInasistencia() {
+      return this.ejecutar(() => consultasApi.marcarInasistencia(this.consulta.id))
     }
   }
 }
@@ -96,5 +119,13 @@ export default {
   font-weight: 600;
   color: #666;
   flex-shrink: 0;
+}
+.aviso {
+  margin-top: 20px;
+  padding: 10px 14px;
+  background: #f0f4f8;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #555;
 }
 </style>

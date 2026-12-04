@@ -29,7 +29,13 @@
           <td>{{ consulta.motivo }}</td>
           <td>
             <router-link :to="`/consultas/${consulta.id}`">Ver</router-link>
-            <button class="btn-danger" style="margin-left: 8px" @click="cancelar(consulta.id)">Cancelar</button>
+            <!-- Solo se puede cancelar una consulta que sigue abierta -->
+            <button
+              v-if="puedeCancelar(consulta)"
+              class="btn-danger"
+              style="margin-left: 8px"
+              @click="cancelar(consulta)"
+            >Cancelar</button>
           </td>
         </tr>
       </tbody>
@@ -40,6 +46,7 @@
 
 <script>
 import { consultasApi } from '../services/api'
+import { mensajeDeError } from '../services/errores'
 
 export default {
   name: 'ConsultasList',
@@ -52,16 +59,28 @@ export default {
     try {
       const res = await consultasApi.getAll()
       this.consultas = res.data
-    } catch {
-      alert('Error al procesar la solicitud')
+    } catch (error) {
+      alert(mensajeDeError(error))
     }
   },
   methods: {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
-    async cancelar(id) {
-      await consultasApi.cancelar(id)
+    puedeCancelar(consulta) {
+      return consulta.estado === 'Pendiente' || consulta.estado === 'Confirmado'
+    },
+    async cancelar(consulta) {
+      if (!confirm(`¿Cancelar la consulta #${consulta.id}? La cancelación no se puede deshacer.`)) return
+
+      try {
+        const res = await consultasApi.cancelar(consulta.id)
+        // Se reemplaza la fila con la consulta actualizada que devuelve la API.
+        const i = this.consultas.findIndex(c => c.id === consulta.id)
+        if (i !== -1) this.consultas.splice(i, 1, res.data)
+      } catch (error) {
+        alert(mensajeDeError(error))
+      }
     }
   }
 }

@@ -9,7 +9,8 @@
       </div>
     </nav>
     <main class="main-content">
-      <router-view />
+      <!-- La clave fuerza a recargar la vista al cambiar de URL (ej: de /consultas/2 a /consultas/1) -->
+      <router-view :key="$route.fullPath" />
     </main>
   </div>
 </template>
