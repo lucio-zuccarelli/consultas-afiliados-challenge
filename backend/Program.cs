@@ -8,6 +8,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=consultas.db"));
 
 builder.Services.AddScoped<IAfiliadoService, AfiliadoService>();
+builder.Services.AddScoped<IConsultaService, ConsultaService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
