@@ -24,6 +24,10 @@ export const profesionalesApi = {
   getAll: () => axios.get(`${BASE_URL}/profesionales`)
 }
 
+export const especialidadesApi = {
+  getAll: () => axios.get(`${BASE_URL}/especialidades`)
+}
+
 export const sedesApi = {
   getAll: () => axios.get(`${BASE_URL}/sedes`)
 }
