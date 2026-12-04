@@ -9,10 +9,12 @@ namespace ConsultasPlan.Controllers;
 public class AfiliadosController : ControllerBase
 {
     private readonly IAfiliadoService _service;
+    private readonly ICupoService _cupoService;
 
-    public AfiliadosController(IAfiliadoService service)
+    public AfiliadosController(IAfiliadoService service, ICupoService cupoService)
     {
         _service = service;
+        _cupoService = cupoService;
     }
 
     [HttpGet]
@@ -25,6 +27,17 @@ public class AfiliadosController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var resultado = await _service.ObtenerAsync(id);
+        return resultado.ToActionResult(this);
+    }
+
+    /// <summary>
+    /// Cupo de consultas de nutricion presenciales del afiliado (6 por año, 1 por mes).
+    /// Sin parametro calcula para hoy; con <c>fecha</c> calcula para el año y mes de esa fecha.
+    /// </summary>
+    [HttpGet("{id}/cupo-nutricion")]
+    public async Task<IActionResult> GetCupoNutricion(int id, [FromQuery] DateTime? fecha)
+    {
+        var resultado = await _cupoService.ObtenerCupoNutricionAsync(id, fecha);
         return resultado.ToActionResult(this);
     }
 
