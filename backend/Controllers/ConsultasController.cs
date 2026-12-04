@@ -42,7 +42,7 @@ public class ConsultasController : ControllerBase
     public async Task<IActionResult> CrearConsulta([FromBody] Consulta consulta)
     {
         var afiliado = await _context.Afiliados.FindAsync(consulta.AfiliadoId);
-        if (afiliado == null)
+        if (afiliado == null || !afiliado.isActive)
             return NotFound(new { mensaje = "Afiliado no encontrado." });
 
         if (afiliado.Bloqueado)

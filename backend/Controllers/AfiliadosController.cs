@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ConsultasPlan.Data;
-using ConsultasPlan.Helpers;
-using ConsultasPlan.Models;
+using ConsultasPlan.Dtos;
+using ConsultasPlan.Services;
 
 namespace ConsultasPlan.Controllers;
 
@@ -10,61 +8,49 @@ namespace ConsultasPlan.Controllers;
 [Route("[controller]")]
 public class AfiliadosController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly IAfiliadoService _service;
 
-    public AfiliadosController(AppDbContext context)
+    public AfiliadosController(IAfiliadoService service)
     {
-        _context = context;
+        _service = service;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var afiliados = await _context.Afiliados.ToListAsync();
-        return Ok(afiliados);
+        return Ok(await _service.ListarAsync());
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var afiliado = await _context.Afiliados.FindAsync(id);
-        if (afiliado == null) return NotFound();
-        return Ok(afiliado);
+        var resultado = await _service.ObtenerAsync(id);
+        return resultado.ToActionResult(this);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Afiliado afiliado)
+    public async Task<IActionResult> Create([FromBody] AfiliadoRequest request)
     {
-        afiliado.createdAt = ArgentinaTime.Now;
-        afiliado.isActive = true;
-        _context.Afiliados.Add(afiliado);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetById), new { id = afiliado.Id }, afiliado);
+        var resultado = await _service.CrearAsync(request);
+        if (!resultado.EsExitoso) return resultado.ToActionResult(this);
+
+        return CreatedAtAction(nameof(GetById), new { id = resultado.Valor!.Id }, resultado.Valor);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromBody] Afiliado afiliado)
+    public async Task<IActionResult> Update(int id, [FromBody] AfiliadoRequest request)
     {
-        var existing = await _context.Afiliados.FindAsync(id);
-        if (existing == null) return NotFound();
-
-        existing.NombreCompleto = afiliado.NombreCompleto;
-        existing.DNI = afiliado.DNI;
-        existing.Email = afiliado.Email;
-        existing.Telefono = afiliado.Telefono;
-
-        await _context.SaveChangesAsync();
-        return Ok(existing);
+        var resultado = await _service.ActualizarAsync(id, request);
+        return resultado.ToActionResult(this);
     }
 
+    /// <summary>Baja logica: el afiliado se desactiva, no se borra.</summary>
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var afiliado = await _context.Afiliados.FindAsync(id);
-        if (afiliado == null) return NotFound();
+        var resultado = await _service.EliminarAsync(id);
+        if (!resultado.EsExitoso) return resultado.ToActionResult(this);
 
-        _context.Afiliados.Remove(afiliado);
-        await _context.SaveChangesAsync();
         return NoContent();
     }
 }
