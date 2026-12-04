@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using ConsultasPlan.Dtos;
 using ConsultasPlan.Models;
 using ConsultasPlan.Services;
 
@@ -29,9 +30,9 @@ public class ConsultasController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CrearConsulta([FromBody] Consulta consulta)
+    public async Task<IActionResult> CrearConsulta([FromBody] CrearConsultaRequest request)
     {
-        var resultado = await _service.CrearAsync(consulta);
+        var resultado = await _service.CrearAsync(request);
         if (!resultado.EsExitoso) return resultado.ToActionResult(this);
 
         return CreatedAtAction(nameof(GetById), new { id = resultado.Valor!.Id }, resultado.Valor);
