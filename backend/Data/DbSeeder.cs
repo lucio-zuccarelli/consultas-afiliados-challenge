@@ -1,3 +1,4 @@
+using ConsultasPlan.Helpers;
 using ConsultasPlan.Models;
 
 namespace ConsultasPlan.Data;
@@ -8,7 +9,7 @@ public static class DbSeeder
     {
         if (db.Sedes.Any()) return;
 
-        var hoy = DateTime.Now;
+        var hoy = ArgentinaTime.Now;
         var y = hoy.Year;
 
         var sedes = new[]
