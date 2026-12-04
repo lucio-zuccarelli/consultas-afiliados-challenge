@@ -22,7 +22,7 @@ public class ConsultaEstadoTests : IDisposable
     private Consulta NuevaConsulta(DateTime fecha, EstadoConsulta estado = EstadoConsulta.Pendiente)
     {
         var afiliado = _db.Context.Afiliados.Single(a => a.DNI == "28445123");
-        var profesional = _db.Context.Profesionales.First(p => p.Especialidad == "Clínica Médica");
+        var profesional = _db.Context.Profesionales.First(p => p.EspecialidadId == EspecialidadIds.ClinicaMedica);
         var consulta = new Consulta
         {
             AfiliadoId = afiliado.Id,

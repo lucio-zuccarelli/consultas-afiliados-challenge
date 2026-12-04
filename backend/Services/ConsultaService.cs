@@ -177,7 +177,9 @@ public class ConsultaService : IConsultaService
     // Siempre se devuelve la consulta con afiliado y profesional: el frontend los muestra
     // y antes se perdian al refrescar la pantalla despues de cambiar el estado.
     private IQueryable<Consulta> ConsultasConDetalle() =>
-        _context.Consultas.Include(c => c.Afiliado).Include(c => c.Profesional);
+        _context.Consultas
+            .Include(c => c.Afiliado)
+            .Include(c => c.Profesional).ThenInclude(p => p!.Especialidad);
 
     private static Resultado<Consulta> NoEncontrada() =>
         Resultado<Consulta>.Fallo(TipoError.NoEncontrado, "Consulta no encontrada.");

@@ -19,8 +19,8 @@ public class ConsultaCreacionTests : IDisposable
 
     private int IdAfiliado(string dni) => _db.Context.Afiliados.Single(a => a.DNI == dni).Id;
 
-    private int IdProfesional(string especialidad) =>
-        _db.Context.Profesionales.First(p => p.Especialidad == especialidad).Id;
+    private int IdProfesional(int especialidadId) =>
+        _db.Context.Profesionales.First(p => p.EspecialidadId == especialidadId).Id;
 
     // Un horario libre y futuro, que no choca con ninguna consulta de la semilla.
     private static DateTime HorarioLibre() => ArgentinaTime.Now.Date.AddDays(60).AddHours(11);
@@ -28,7 +28,7 @@ public class ConsultaCreacionTests : IDisposable
     private CrearConsultaRequest Pedido(DateTime? fecha = null, string dniAfiliado = "28445123") => new()
     {
         AfiliadoId = IdAfiliado(dniAfiliado),
-        ProfesionalId = IdProfesional("Clínica Médica"),
+        ProfesionalId = IdProfesional(EspecialidadIds.ClinicaMedica),
         Modalidad = ModalidadConsulta.Presencial,
         FechaHora = fecha ?? HorarioLibre(),
         Motivo = "Control"
@@ -107,7 +107,7 @@ public class ConsultaCreacionTests : IDisposable
 
         // El mismo afiliado pide otro profesional a la misma hora.
         var otroProfesional = Pedido(horario);
-        otroProfesional.ProfesionalId = IdProfesional("Cardiología");
+        otroProfesional.ProfesionalId = IdProfesional(EspecialidadIds.Cardiologia);
         var resultado = await Servicio().CrearAsync(otroProfesional);
 
         Assert.Equal(TipoError.Invalido, resultado.Error);

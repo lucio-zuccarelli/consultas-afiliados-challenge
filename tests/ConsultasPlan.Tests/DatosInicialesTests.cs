@@ -28,6 +28,29 @@ public class DatosInicialesTests
     }
 
     [Fact]
+    public void Semilla_CreaLasEspecialidadesConSusIdsFijos()
+    {
+        using var db = TestDb.ConDatosIniciales();
+
+        var nutricion = db.Context.Especialidades.Single(e => e.Id == EspecialidadIds.Nutricion);
+
+        Assert.Equal("Nutrición", nutricion.Nombre);
+        Assert.Equal(5, db.Context.Especialidades.Count());
+    }
+
+    [Fact]
+    public void Semilla_LosDosNutricionistasComparteLaMismaEspecialidad()
+    {
+        using var db = TestDb.ConDatosIniciales();
+
+        var nutricionistas = db.Context.Profesionales
+            .Where(p => p.EspecialidadId == EspecialidadIds.Nutricion)
+            .ToList();
+
+        Assert.Equal(2, nutricionistas.Count);
+    }
+
+    [Fact]
     public void Semilla_Roberto_TieneSeisConsultasDeNutricionPresenciales()
     {
         using var db = TestDb.ConDatosIniciales();
@@ -36,7 +59,7 @@ public class DatosInicialesTests
         var cantidad = db.Context.Consultas
             .Include(c => c.Profesional)
             .Count(c => c.AfiliadoId == roberto.Id
-                     && c.Profesional!.Especialidad == "Nutrición"
+                     && c.Profesional!.EspecialidadId == EspecialidadIds.Nutricion
                      && c.Modalidad == ModalidadConsulta.Presencial);
 
         Assert.Equal(6, cantidad);
