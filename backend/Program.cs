@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
+using ConsultasPlan.Helpers;
 using ConsultasPlan.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,12 +13,7 @@ builder.Services.AddScoped<ICupoService, CupoService>();
 builder.Services.AddScoped<IConsultaService, ConsultaService>();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
-{
-    options.JsonSerializerOptions.ReferenceHandler =
-        System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-    options.JsonSerializerOptions.Converters.Add(
-        new System.Text.Json.Serialization.JsonStringEnumConverter());
-});
+    options.JsonSerializerOptions.ConfigurarApi());
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

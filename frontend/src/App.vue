@@ -74,6 +74,24 @@ th {
 tr:not(:last-child) td {
   border-bottom: 1px solid #eee;
 }
+/* Contenedor de tablas: en pantallas angostas la tabla se desplaza en horizontal
+   dentro de la tarjeta, en lugar de desbordar toda la pagina. */
+.tabla-scroll {
+  overflow-x: auto;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.tabla-scroll table {
+  min-width: 760px;
+  box-shadow: none;
+}
+/* Botones y enlaces de una celda de acciones, alineados en una fila. */
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
 button {
   padding: 6px 14px;
   border: none;

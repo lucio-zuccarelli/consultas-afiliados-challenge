@@ -59,8 +59,12 @@ public class ConsultaService : IConsultaService
         _cupoService = cupoService;
     }
 
+    /// <summary>Lista las consultas de la mas reciente a la mas antigua (las proximas quedan arriba).</summary>
     public Task<List<Consulta>> ListarAsync() =>
-        ConsultasConDetalle().ToListAsync();
+        ConsultasConDetalle()
+            .OrderByDescending(c => c.FechaHora)
+            .ThenBy(c => c.Id)
+            .ToListAsync();
 
     public async Task<Resultado<Consulta>> ObtenerAsync(int id)
     {
