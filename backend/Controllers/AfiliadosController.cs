@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ConsultasPlan.Data;
+using ConsultasPlan.Helpers;
 using ConsultasPlan.Models;
 
 namespace ConsultasPlan.Controllers;
@@ -34,7 +35,7 @@ public class AfiliadosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] Afiliado afiliado)
     {
-        afiliado.createdAt = DateTime.UtcNow;
+        afiliado.createdAt = ArgentinaTime.Now;
         afiliado.isActive = true;
         _context.Afiliados.Add(afiliado);
         await _context.SaveChangesAsync();

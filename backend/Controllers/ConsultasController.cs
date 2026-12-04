@@ -59,7 +59,7 @@ public class ConsultasController : ControllerBase
         if (consultaConflicto)
             return BadRequest(new { mensaje = "El profesional ya tiene una consulta en ese horario." });
 
-        consulta.FechaCreacion = DateTime.UtcNow;
+        consulta.FechaCreacion = ArgentinaTime.Now;
         consulta.Estado = EstadoConsulta.Pendiente;
         _context.Consultas.Add(consulta);
         await _context.SaveChangesAsync();
@@ -72,7 +72,7 @@ public class ConsultasController : ControllerBase
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
 
-        if (consulta.FechaHora - DateTime.Now < TimeSpan.FromHours(23))
+        if (consulta.FechaHora - ArgentinaTime.Now <TimeSpan.FromHours(23))
             return BadRequest(new { mensaje = "No se puede cancelar con menos de 24 horas de anticipación." });
 
         consulta.Estado = EstadoConsulta.Cancelado;
@@ -86,7 +86,7 @@ public class ConsultasController : ControllerBase
         var consulta = await _context.Consultas.FindAsync(id);
         if (consulta == null) return NotFound();
 
-        if (consulta.FechaHora > DateTime.Now)
+        if (consulta.FechaHora > ArgentinaTime.Now)
             return BadRequest(new { mensaje = "No se puede registrar una inasistencia sobre una consulta futura." });
 
         consulta.Estado = EstadoConsulta.Inasistencia;
